@@ -2,6 +2,9 @@
 
 Full-stack MERN task manager where users can register, sign in, manage daily tasks, track live status statistics, and view a daily quote on the dashboard.
 
+- **Live App**: https://chalksnboard-task-manager.vercel.app
+- **GitHub**: https://github.com/balkishan69/chalksnboard-task-manager
+
 ## Features
 
 - **Authentication & Security**: Register, login, logout, logout-all (revokes all active sessions via `tokenVersion`), and session check (`/api/auth/me`) using `bcryptjs` (12 rounds) and JWTs stored strictly in **`HttpOnly`, `SameSite`, `Secure` (production) cookies** — never in `localStorage`. Includes HS256 algorithm/issuer/audience pinning, origin-based CSRF checks, MongoDB operator rejection, Helmet CSP/security headers, rate limiting, and timing-equalized login checks. Every task query is scoped strictly to the logged-in user.

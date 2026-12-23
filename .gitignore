@@ -23,3 +23,6 @@ Thumbs.db
 coverage/
 *.tmp
 .vercel/
+
+.vercel
+.env*
