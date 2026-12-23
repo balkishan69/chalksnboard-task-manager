@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Big Shoulders Display", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, Cambria, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-paper: #FFFFFF;
+  --color-paper-warm: #F8F7F3;
+  --color-ink: #111110;
+  --color-ink-muted: #57554F;
+  --color-rule: #D9D6CE;
+  --color-brass: #E0B65E;
+
+  --color-slate-ink: #1D2220;
+  --color-ochre-ink: #8A3E12;
+  --color-marigold-ink: #E09A14;
+  --color-pine-ink: #0B4F3B;
+  --color-vermilion-ink: #9A2818;
+  --color-footer-ink: #163D30;
+}
+
+@layer base {
+  html {
+    background-color: #FFFFFF;
+    color: #111110;
+    font-family: var(--font-serif);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid #E0B65E;
+    outline-offset: 2px;
+  }
+}
+
+.font-display-tight {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  line-height: 0.88;
+}
+
+.font-mono-tab {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle drafting-paper grid */
+.draft-grid {
+  background-image:
+    linear-gradient(to right, rgba(17, 17, 16, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 17, 16, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Subtle skip link for keyboard accessibility */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: #1D2220;
+  color: #FAFAF7;
+  padding: 0.75rem 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+  top: 0.75rem;
+}
