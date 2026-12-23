@@ -1,12 +1,11 @@
 {
   "info": {
     "name": "ChalksNBoard Task Management API",
-    "description": "Complete REST API collection for the CHALKSNBOARD MERN Stack Task Management System. Register or Login automatically stores the returned JWT in the `authToken` collection variable for all protected requests.",
+    "description": "REST API collection for ChalksNBoard. Register or Login sets an HttpOnly session cookie (`cnb_session`), which Postman stores and sends automatically via its built-in cookie jar. `Authorization: Bearer <token>` is also accepted for CLI/API clients.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:5000/api", "type": "string" },
-    { "key": "authToken", "value": "", "type": "string" },
     { "key": "taskId", "value": "", "type": "string" }
   ],
   "item": [
@@ -15,17 +14,11 @@
       "item": [
         {
           "name": "Health Check",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/health"
-          }
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
         },
         {
-          "name": "Quote of the Day (Public 3rd-Party Proxy)",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/quote"
-          }
+          "name": "Quote of the Day",
+          "request": { "method": "GET", "url": "{{baseUrl}}/quote" }
         }
       ]
     },
@@ -33,17 +26,13 @@
       "name": "Auth",
       "item": [
         {
-          "name": "Register User",
+          "name": "Register User (sets HttpOnly cookie)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": [
-                  "const json = pm.response.json();",
-                  "if (json?.data?.token) { pm.collectionVariables.set('authToken', json.data.token); }",
-                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));"
-                ]
+                "exec": ["pm.test('Status is 201 Created', () => pm.response.to.have.status(201));"]
               }
             }
           ],
@@ -58,17 +47,13 @@
           }
         },
         {
-          "name": "Login User",
+          "name": "Login User (sets HttpOnly cookie)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
-                "exec": [
-                  "const json = pm.response.json();",
-                  "if (json?.data?.token) { pm.collectionVariables.set('authToken', json.data.token); }",
-                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"
-                ]
+                "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"]
               }
             }
           ],
@@ -84,18 +69,15 @@
         },
         {
           "name": "Get Current User",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
-            "url": "{{baseUrl}}/auth/me"
-          }
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
         },
         {
           "name": "Logout",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/auth/logout"
-          }
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" }
+        },
+        {
+          "name": "Logout All Devices (revokes active sessions)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout-all" }
         }
       ]
     },
@@ -119,10 +101,7 @@
           ],
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{authToken}}" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"Review quarterly notes\",\n  \"description\": \"Check open items and update due dates.\",\n  \"priority\": \"High\",\n  \"status\": \"In Progress\",\n  \"dueDate\": \"2026-12-28T12:00:00.000Z\"\n}"
@@ -134,7 +113,6 @@
           "name": "Get All Tasks (with optional filters)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
             "url": {
               "raw": "{{baseUrl}}/tasks?sort=dueDate&order=asc",
               "host": ["{{baseUrl}}"],
@@ -152,34 +130,20 @@
         },
         {
           "name": "Get Task By ID",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
-            "url": "{{baseUrl}}/tasks/{{taskId}}"
-          }
+          "request": { "method": "GET", "url": "{{baseUrl}}/tasks/{{taskId}}" }
         },
         {
           "name": "Update Task",
           "request": {
             "method": "PUT",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{authToken}}" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"Completed\"\n}"
-            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"Completed\"\n}" },
             "url": "{{baseUrl}}/tasks/{{taskId}}"
           }
         },
         {
           "name": "Delete Task",
-          "request": {
-            "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
-            "url": "{{baseUrl}}/tasks/{{taskId}}"
-          }
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/tasks/{{taskId}}" }
         }
       ]
     },
@@ -188,11 +152,7 @@
       "item": [
         {
           "name": "Get Dashboard Statistics",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
-            "url": "{{baseUrl}}/dashboard"
-          }
+          "request": { "method": "GET", "url": "{{baseUrl}}/dashboard" }
         }
       ]
     }

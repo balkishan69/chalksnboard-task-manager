@@ -135,7 +135,7 @@ export async function updateTask(req, res, next) {
     const task = await Task.findOneAndUpdate(
       { _id: req.params.id, user: req.user._id },
       { $set: req.body },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!task) {

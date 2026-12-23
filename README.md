@@ -4,7 +4,7 @@ Full-stack MERN task manager where users can register, sign in, manage daily tas
 
 ## Features
 
-- **Authentication**: Register, login, logout, and session check (`/api/auth/me`) with `bcryptjs` password hashing and JWT bearer tokens. Every task query and mutation is scoped strictly to the logged-in user.
+- **Authentication & Security**: Register, login, logout, logout-all (revokes all active sessions via `tokenVersion`), and session check (`/api/auth/me`) using `bcryptjs` (12 rounds) and JWTs stored strictly in **`HttpOnly`, `SameSite`, `Secure` (production) cookies** — never in `localStorage`. Includes HS256 algorithm/issuer/audience pinning, origin-based CSRF checks, MongoDB operator rejection, Helmet CSP/security headers, rate limiting, and timing-equalized login checks. Every task query is scoped strictly to the logged-in user.
 - **Task management**: Create, view all, view individual task detail (`/tasks/:id`), edit, delete (with confirmation dialog), and toggle completion. Fields include title, description, priority (`Low`, `Medium`, `High`), status (`Pending`, `In Progress`, `Completed`), due date, created date, and updated date.
 - **Search, filter, and sort**: Server-side search across title and description, filters by status, priority, and overdue state, and sorting by due date, priority rank, created date, or title.
 - **Dashboard stats**: Live MongoDB aggregation (`GET /api/dashboard`) returning total, pending, in-progress, completed, overdue, completion rate, and priority breakdown.
@@ -95,9 +95,10 @@ Requires **Node.js 18+** and **MongoDB** (local service or MongoDB Atlas URI).
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | No | Health check |
 | `GET` | `/api/quote` | No | Quote of the Day (`?refresh=true` bypasses cache) |
-| `POST` | `/api/auth/register` | No | Register a user and return JWT |
-| `POST` | `/api/auth/login` | No | Log in and return JWT |
-| `POST` | `/api/auth/logout` | No | Logout confirmation |
+| `POST` | `/api/auth/register` | No | Register a user & set `HttpOnly` cookie |
+| `POST` | `/api/auth/login` | No | Log in & set `HttpOnly` cookie |
+| `POST` | `/api/auth/logout` | No | Clear session cookie |
+| `POST` | `/api/auth/logout-all` | Yes | Revoke all sessions across devices |
 | `GET` | `/api/auth/me` | Yes | Current authenticated user |
 | `POST` | `/api/tasks` | Yes | Create task |
 | `GET` | `/api/tasks` | Yes | List tasks (`q`, `status`, `priority`, `overdue`, `sort`, `order`) |

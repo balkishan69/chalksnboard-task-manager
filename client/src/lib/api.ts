@@ -9,24 +9,16 @@ import type {
   User,
 } from './types';
 
-export const TOKEN_STORAGE_KEY = 'chalksnboard_jwt';
-
 const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export const apiClient = axios.create({
   baseURL,
   timeout: 12000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
   },
-});
-
-apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
 });
 
 let unauthorizedHandler: (() => void) | null = null;
@@ -39,7 +31,12 @@ apiClient.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     const reqUrl = String(error.config?.url || '');
-    if (status === 401 && !reqUrl.includes('/auth/login') && !reqUrl.includes('/auth/register')) {
+    if (
+      status === 401 &&
+      !reqUrl.includes('/auth/login') &&
+      !reqUrl.includes('/auth/register') &&
+      !reqUrl.includes('/auth/me')
+    ) {
       unauthorizedHandler?.();
     }
     return Promise.reject(error);
@@ -60,18 +57,25 @@ export function extractErrorMessage(error: unknown, fallback = 'Something went w
 
 export const authApi = {
   register: async (payload: { name: string; email: string; password: string }) => {
-    const { data } = await apiClient.post<ApiResponse<{ token: string; user: User }>>('/auth/register', payload);
-    return data.data;
+    const { data } = await apiClient.post<ApiResponse<{ user: User }>>('/auth/register', payload);
+    return data.data.user;
   },
   login: async (payload: { email: string; password: string }) => {
-    const { data } = await apiClient.post<ApiResponse<{ token: string; user: User }>>('/auth/login', payload);
-    return data.data;
+    const { data } = await apiClient.post<ApiResponse<{ user: User }>>('/auth/login', payload);
+    return data.data.user;
   },
   logout: async () => {
     await apiClient.post('/auth/logout');
   },
+  logoutAll: async () => {
+    await apiClient.post('/auth/logout-all');
+  },
   me: async () => {
     const { data } = await apiClient.get<ApiResponse<{ user: User }>>('/auth/me');
+    return data.data.user;
+  },
+  session: async () => {
+    const { data } = await apiClient.get<ApiResponse<{ user: User | null }>>('/auth/session');
     return data.data.user;
   },
 };

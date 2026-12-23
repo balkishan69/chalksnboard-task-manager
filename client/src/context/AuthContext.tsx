@@ -1,31 +1,35 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { authApi, setUnauthorizedHandler, TOKEN_STORAGE_KEY } from '../lib/api';
+import { authApi, setUnauthorizedHandler } from '../lib/api';
 import type { User } from '../lib/types';
 
 interface AuthContextValue {
   user: User | null;
-  token: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (name: string, email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
+  logoutAll: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_STORAGE_KEY));
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(Boolean(localStorage.getItem(TOKEN_STORAGE_KEY)));
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const clearSession = useCallback(() => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    setToken(null);
     setUser(null);
   }, []);
 
   useEffect(() => {
+    // Clean up any legacy token left from earlier local builds
+    try {
+      localStorage.removeItem('chalksnboard_jwt');
+    } catch {
+      // ignore storage access errors
+    }
+
     setUnauthorizedHandler(clearSession);
     return () => setUnauthorizedHandler(null);
   }, [clearSession]);
@@ -33,16 +37,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     async function hydrate() {
-      const stored = localStorage.getItem(TOKEN_STORAGE_KEY);
-      if (!stored) {
-        setIsLoading(false);
-        return;
-      }
       try {
-        const currentUser = await authApi.me();
+        const currentUser = await authApi.session();
         if (!cancelled) {
           setUser(currentUser);
-          setToken(stored);
         }
       } catch {
         if (!cancelled) clearSession();
@@ -57,26 +55,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   const login = useCallback(async (email: string, password: string) => {
-    const result = await authApi.login({ email, password });
-    localStorage.setItem(TOKEN_STORAGE_KEY, result.token);
-    setToken(result.token);
-    setUser(result.user);
-    return result.user;
+    const loggedInUser = await authApi.login({ email, password });
+    setUser(loggedInUser);
+    return loggedInUser;
   }, []);
 
   const register = useCallback(async (name: string, email: string, password: string) => {
-    const result = await authApi.register({ name, email, password });
-    localStorage.setItem(TOKEN_STORAGE_KEY, result.token);
-    setToken(result.token);
-    setUser(result.user);
-    return result.user;
+    const createdUser = await authApi.register({ name, email, password });
+    setUser(createdUser);
+    return createdUser;
   }, []);
 
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
     } catch {
-      // Stateless JWT logout proceeds locally even if network disconnects.
+      // Clear local state even if the network drops during sign-out
+    } finally {
+      clearSession();
+    }
+  }, [clearSession]);
+
+  const logoutAll = useCallback(async () => {
+    try {
+      await authApi.logoutAll();
     } finally {
       clearSession();
     }
@@ -86,12 +88,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        token,
         isLoading,
-        isAuthenticated: Boolean(user && token),
+        isAuthenticated: Boolean(user),
         login,
         register,
         logout,
+        logoutAll,
       }}
     >
       {children}

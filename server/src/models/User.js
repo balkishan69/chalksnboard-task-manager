@@ -26,6 +26,11 @@ const userSchema = new mongoose.Schema(
       required: [true, 'Password is required'],
       select: false,
     },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -35,6 +40,7 @@ const userSchema = new mongoose.Schema(
         ret.id = String(ret._id);
         delete ret._id;
         delete ret.passwordHash;
+        delete ret.tokenVersion;
         return ret;
       },
     },

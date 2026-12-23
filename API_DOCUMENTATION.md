@@ -2,11 +2,9 @@
 
 Base URL (local development): `http://localhost:5000/api`
 
-All protected endpoints expect a Bearer JWT header:
+All protected endpoints authenticate via an **`HttpOnly`, `SameSite=Lax` session cookie** (`cnb_session`, `Secure` in production) set automatically on register and login. Postman stores and sends it automatically via its cookie jar. An `Authorization: Bearer <token>` header is also accepted as a fallback for CLI tools.
 
-```http
-Authorization: Bearer <token>
-```
+The browser app never stores JWTs in `localStorage` or `sessionStorage`. State-changing requests are also guarded by origin verification (CSRF protection) and MongoDB operator sanitization.
 
 Error responses share a consistent JSON shape:
 
@@ -36,25 +34,28 @@ Proxies a public Quote of the Day REST API (`zenquotes.io/api/today`, with fallb
 ## 2. Authentication
 
 ### `POST /api/auth/register`
-Creates a new user account with bcrypt password hashing (12 salt rounds) and returns a signed JWT.
+Creates a new user account with bcrypt password hashing (12 salt rounds) and sets the `cnb_session` `HttpOnly` JWT cookie (never exposes the raw token in JSON or `localStorage`).
 
 - **Body**: `{ "name": string, "email": string, "password": string (min 8, letters + numbers) }`
-- **201 Created**: `{ success: true, message, data: { token, user: { id, name, email, createdAt, updatedAt } } }`
+- **201 Created**: `{ success: true, message, data: { user: { id, name, email, createdAt, updatedAt } } }`
 - **400 Bad Request**: Validation failure
 - **409 Conflict**: Email already registered
 
 ### `POST /api/auth/login`
-Verifies email + password against the stored bcrypt hash and issues a JWT.
+Verifies email + password against the stored bcrypt hash (with timing-equalized dummy check for unknown emails) and sets the `cnb_session` `HttpOnly` JWT cookie.
 
 - **Body**: `{ "email": string, "password": string }`
-- **200 OK**: `{ success: true, message, data: { token, user } }`
+- **200 OK**: `{ success: true, message, data: { user } }`
 - **401 Unauthorized**: Invalid credentials
 
 ### `GET /api/auth/me` *(Protected)*
 Returns the currently authenticated user profile (`200 OK`).
 
 ### `POST /api/auth/logout`
-Acknowledges stateless JWT sign-out so clients clear their stored token (`200 OK`).
+Clears the `cnb_session` cookie (`200 OK`).
+
+### `POST /api/auth/logout-all` *(Protected)*
+Increments `tokenVersion` on the user record to revoke all active sessions across devices and clears the cookie (`200 OK`).
 
 ---
 

@@ -1,17 +1,29 @@
 import { ApiError } from '../utils/ApiError.js';
 import { verifyAuthToken } from '../utils/jwt.js';
+import { env } from '../config/env.js';
 import { User } from '../models/User.js';
+
+function extractToken(req) {
+  const cookieToken = req.cookies?.[env.cookieName];
+  if (cookieToken && typeof cookieToken === 'string') {
+    return cookieToken.trim();
+  }
+
+  // Optional fallback for API clients (e.g., curl/automated tools)
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    return bearer || null;
+  }
+
+  return null;
+}
 
 export async function requireAuth(req, _res, next) {
   try {
-    const authHeader = req.headers.authorization || '';
-    if (!authHeader.startsWith('Bearer ')) {
-      throw new ApiError(401, 'Authentication required. Please sign in.');
-    }
-
-    const token = authHeader.slice(7).trim();
+    const token = extractToken(req);
     if (!token) {
-      throw new ApiError(401, 'Authentication token is missing.');
+      throw new ApiError(401, 'Authentication required. Please sign in.');
     }
 
     const payload = verifyAuthToken(token);
@@ -19,9 +31,15 @@ export async function requireAuth(req, _res, next) {
       throw new ApiError(401, 'Invalid authentication token.');
     }
 
-    const user = await User.findById(payload.sub);
+    const user = await User.findById(payload.sub).select('+tokenVersion');
     if (!user) {
-      throw new ApiError(401, 'Account associated with this token no longer exists.');
+      throw new ApiError(401, 'Account associated with this session no longer exists.');
+    }
+
+    const expectedVersion = user.tokenVersion ?? 0;
+    const tokenVersion = payload.ver ?? 0;
+    if (tokenVersion !== expectedVersion) {
+      throw new ApiError(401, 'This session has been signed out. Please log in again.');
     }
 
     req.user = user;
