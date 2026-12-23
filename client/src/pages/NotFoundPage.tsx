@@ -2,31 +2,24 @@ import { Link } from 'react-router-dom';
 
 export function NotFoundPage() {
   return (
-    <main id="main-content" className="draft-grid flex min-h-[70vh] items-center justify-center px-6 py-20">
-      <div className="max-w-lg text-center">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#9A2818]">
-          Error 404
-        </p>
-        <h1 className="font-display-tight mt-2 text-[clamp(3.6rem,9vw,6.2rem)] font-extrabold uppercase text-[#111110]">
-          Blank slate.
-        </h1>
-        <p className="mt-4 text-[17px] text-[#57554F]">
-          The page you requested is not in the ChalksNBoard index.
-        </p>
-        <div className="mt-8 flex justify-center gap-3">
-          <Link
-            to="/"
-            className="border border-[#111110] bg-[#1D2220] px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#FAFAF7]"
-          >
-            Return Home
-          </Link>
-          <Link
-            to="/dashboard"
-            className="border border-[#111110] px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
-          >
-            Open Board
-          </Link>
-        </div>
+    <main id="main-content" className="mx-auto flex min-h-[65vh] max-w-lg flex-col items-center justify-center px-4 py-16 text-center">
+      <h1 className="font-heading text-[64px] leading-none text-[#F6D35B]">404</h1>
+      <p className="mt-2 text-[17px] text-[#F2F4EF]">
+        That page isn&apos;t on the board.
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <Link
+          to="/dashboard"
+          className="rounded-md border-2 border-[#1E2A28] bg-[#F6D35B] px-5 py-2.5 text-[14px] font-bold text-[#1E2A28]"
+        >
+          Go to Dashboard
+        </Link>
+        <Link
+          to="/tasks"
+          className="rounded-md border-2 border-[#F2F4EF]/50 px-5 py-2.5 text-[14px] font-bold text-[#F2F4EF]"
+        >
+          My Tasks
+        </Link>
       </div>
     </main>
   );

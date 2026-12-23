@@ -1,4 +1,4 @@
-import type { TaskStatus, WorldId } from './types';
+import type { TaskStatus } from './types';
 
 export function getStartOfTodayUTC(referenceDate: Date = new Date()): Date {
   return new Date(
@@ -39,7 +39,7 @@ export function toDateInputValue(iso?: string): string {
 }
 
 export function describeDueDistance(dueIso: string, status: TaskStatus): string {
-  if (status === 'Completed') return 'Closed';
+  if (status === 'Completed') return 'Done';
   const due = new Date(dueIso);
   if (Number.isNaN(due.getTime())) return '—';
   const todayStart = getStartOfTodayUTC().getTime();
@@ -47,14 +47,7 @@ export function describeDueDistance(dueIso: string, status: TaskStatus): string 
   const diffDays = Math.round((dueStart - todayStart) / (1000 * 60 * 60 * 24));
   if (diffDays === 0) return 'Due today';
   if (diffDays === 1) return 'Due tomorrow';
-  if (diffDays > 1) return `In ${diffDays}d`;
-  if (diffDays === -1) return '1d overdue';
-  return `${Math.abs(diffDays)}d overdue`;
-}
-
-export function getWorldIdForTask(task: { status: TaskStatus; isOverdue?: boolean }): WorldId {
-  if (task.status === 'Completed') return 'completed';
-  if (task.isOverdue) return 'overdue';
-  if (task.status === 'In Progress') return 'in-progress';
-  return 'pending';
+  if (diffDays > 1) return `In ${diffDays} days`;
+  if (diffDays === -1) return '1 day overdue';
+  return `${Math.abs(diffDays)} days overdue`;
 }

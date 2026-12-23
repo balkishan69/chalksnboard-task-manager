@@ -1,6 +1,5 @@
 export type TaskPriority = 'Low' | 'Medium' | 'High';
 export type TaskStatus = 'Pending' | 'In Progress' | 'Completed';
-export type WorldId = 'all' | 'pending' | 'in-progress' | 'completed' | 'overdue';
 
 export interface User {
   id: string;

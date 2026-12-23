@@ -1,28 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { Task, TaskInput, TaskPriority, TaskStatus } from '../../lib/types';
 import { toDateInputValue } from '../../lib/dates';
 import { validateTask, type FieldErrors } from '../../lib/validation';
 import { extractErrorMessage } from '../../lib/api';
+import { CloseIcon, PriorityChalkSticks, ThumbtackIcon } from '../icons/HandDrawnIcons';
 
 interface TaskDrawerProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (payload: TaskInput, editingId?: string) => Promise<void>;
   editingTask?: Task | null;
-  initialTitle?: string;
 }
 
 const PRIORITIES: TaskPriority[] = ['Low', 'Medium', 'High'];
 const STATUSES: TaskStatus[] = ['Pending', 'In Progress', 'Completed'];
 
-export function TaskDrawer({
-  open,
-  onClose,
-  onSubmit,
-  editingTask,
-  initialTitle = '',
-}: TaskDrawerProps) {
+export function TaskDrawer({ open, onClose, onSubmit, editingTask }: TaskDrawerProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('Medium');
@@ -41,7 +35,7 @@ export function TaskDrawer({
       setStatus(editingTask.status);
       setDueDate(toDateInputValue(editingTask.dueDate));
     } else {
-      setTitle(initialTitle);
+      setTitle('');
       setDescription('');
       setPriority('Medium');
       setStatus('Pending');
@@ -49,7 +43,7 @@ export function TaskDrawer({
     }
     setFieldErrors({});
     setServerError('');
-  }, [open, editingTask, initialTitle]);
+  }, [open, editingTask]);
 
   useEffect(() => {
     if (!open) return;
@@ -59,8 +53,6 @@ export function TaskDrawer({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
-
-  if (!open) return null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -83,178 +75,193 @@ export function TaskDrawer({
       );
       onClose();
     } catch (err) {
-      setServerError(extractErrorMessage(err, 'Could not save task.'));
+      setServerError(extractErrorMessage(err, 'Could not save this task. Please try again.'));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#111110]/55"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="task-drawer-title"
-    >
-      <button
-        type="button"
-        aria-label="Close drawer backdrop"
-        className="flex-1 cursor-default"
-        onClick={onClose}
-      />
-      <div className="flex h-full w-full max-w-lg flex-col overflow-y-auto border-l border-[#111110] bg-white">
-        <div className="flex items-center justify-between border-b border-[#D9D6CE] bg-[#F8F7F3] px-6 py-5">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#57554F]">
-              {editingTask ? 'Update Folio' : 'New Folio'}
-            </p>
-            <h2
-              id="task-drawer-title"
-              className="font-display text-[32px] font-bold uppercase leading-none text-[#111110]"
-            >
-              {editingTask ? 'Edit Task' : 'Draft New Task'}
-            </h2>
-          </div>
-          <button
+    <AnimatePresence>
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="task-modal-title"
+        >
+          <motion.button
             type="button"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            aria-label="Close dialog"
             onClick={onClose}
-            aria-label="Close drawer"
-            className="flex h-10 w-10 items-center justify-center border border-[#D9D6CE] text-[#111110] hover:border-[#111110]"
+            className="absolute inset-0 bg-[#101E1A]/75"
+          />
+
+          <motion.div
+            initial={{ opacity: 0, y: -18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="paper-note relative z-10 max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-lg px-6 pt-8 pb-6"
           >
-            <X className="h-5 w-5" />
-          </button>
+            <div className="pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2">
+              <ThumbtackIcon color="#F6D35B" className="h-8 w-8" />
+            </div>
+
+            <div className="flex items-start justify-between gap-3 border-b-2 border-dashed border-[#1E2A28]/25 pb-3">
+              <h2
+                id="task-modal-title"
+                className="font-heading text-[34px] leading-none text-[#1E2A28]"
+              >
+                {editingTask ? 'Edit task' : 'Add a new task'}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close form"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border-2 border-[#1E2A28] text-[#1E2A28] hover:bg-[#F1F2EA]"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
+              {serverError && (
+                <div
+                  role="alert"
+                  className="rounded-md border-2 border-[#1E2A28] bg-[#F08A8A]/45 px-4 py-2.5 text-[14px] font-bold text-[#1E2A28]"
+                >
+                  {serverError}
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="task-title" className="block text-[14px] font-bold text-[#1E2A28]">
+                  Task title <span className="text-[#8B2626]">*</span>
+                </label>
+                <input
+                  id="task-title"
+                  type="text"
+                  maxLength={120}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g., Finish chapter 4 notes"
+                  className="mt-1.5 min-h-[44px] w-full rounded-md border-2 border-[#1E2A28] bg-white px-3 text-[15px] text-[#1E2A28]"
+                />
+                {fieldErrors.title && (
+                  <p role="alert" className="mt-1 text-[13px] font-bold text-[#8B2626]">
+                    {fieldErrors.title}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="task-desc" className="block text-[14px] font-bold text-[#1E2A28]">
+                  Notes (optional)
+                </label>
+                <textarea
+                  id="task-desc"
+                  rows={3}
+                  maxLength={2000}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Any details you want to remember…"
+                  className="mt-1.5 w-full rounded-md border-2 border-[#1E2A28] bg-white px-3 py-2 text-[15px] text-[#1E2A28]"
+                />
+                <div className="mt-1 flex justify-between text-[12px] text-[#4A5A56]">
+                  <span className={fieldErrors.description ? 'font-bold text-[#8B2626]' : ''}>
+                    {fieldErrors.description || 'Up to 2,000 characters'}
+                  </span>
+                  <span className="tabular-nums">{description.length}/2000</span>
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-[14px] font-bold text-[#1E2A28]">Priority</span>
+                <div className="mt-1.5 grid grid-cols-3 gap-2">
+                  {PRIORITIES.map((p) => {
+                    const selected = priority === p;
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setPriority(p)}
+                        aria-pressed={selected}
+                        className={`flex min-h-[42px] items-center justify-center rounded-md border-2 px-2 transition-colors ${
+                          selected
+                            ? 'border-[#1E2A28] bg-[#F6D35B]/45 font-bold'
+                            : 'border-[#1E2A28]/30 bg-white hover:border-[#1E2A28]'
+                        }`}
+                      >
+                        <PriorityChalkSticks priority={p} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="task-status" className="block text-[14px] font-bold text-[#1E2A28]">
+                    Status
+                  </label>
+                  <select
+                    id="task-status"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as TaskStatus)}
+                    className="mt-1.5 min-h-[44px] w-full rounded-md border-2 border-[#1E2A28] bg-white px-3 text-[15px] text-[#1E2A28]"
+                  >
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="task-due" className="block text-[14px] font-bold text-[#1E2A28]">
+                    Due date <span className="text-[#8B2626]">*</span>
+                  </label>
+                  <input
+                    id="task-due"
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className="mt-1.5 min-h-[44px] w-full rounded-md border-2 border-[#1E2A28] bg-white px-3 text-[15px] text-[#1E2A28]"
+                  />
+                  {fieldErrors.dueDate && (
+                    <p role="alert" className="mt-1 text-[13px] font-bold text-[#8B2626]">
+                      {fieldErrors.dueDate}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex-1 rounded-md border-2 border-[#1E2A28] bg-[#1F3D36] px-5 py-2.5 text-[15px] font-bold text-[#F2F4EF] shadow-[0_3px_0_#1E2A28] transition-colors hover:bg-[#172F2A] disabled:opacity-50"
+                >
+                  {submitting ? 'Saving…' : editingTask ? 'Save changes' : 'Pin task to board'}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-md border-2 border-[#1E2A28] bg-white px-5 py-2.5 text-[15px] font-bold text-[#1E2A28] hover:bg-[#F1F2EA]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </motion.div>
         </div>
-
-        <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col gap-5 px-6 py-6">
-          {serverError && (
-            <div
-              role="alert"
-              className="border border-[#9A2818] bg-[#9A2818]/8 px-4 py-3 text-sm text-[#9A2818]"
-            >
-              {serverError}
-            </div>
-          )}
-
-          <div>
-            <label
-              htmlFor="task-title"
-              className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
-            >
-              Task Title *
-            </label>
-            <input
-              id="task-title"
-              type="text"
-              maxLength={120}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Ship Postman API collection"
-              className="mt-2 min-h-[46px] w-full border border-[#111110] bg-[#F8F7F3] px-3.5 text-[16px] text-[#111110] focus:bg-white"
-            />
-            {fieldErrors.title && (
-              <p className="mt-1.5 font-mono text-[11px] text-[#9A2818]">{fieldErrors.title}</p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="task-desc"
-              className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
-            >
-              Description
-            </label>
-            <textarea
-              id="task-desc"
-              rows={4}
-              maxLength={2000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Add acceptance notes, checklist steps, or links…"
-              className="mt-2 w-full border border-[#D9D6CE] bg-[#F8F7F3] px-3.5 py-2.5 text-[15px] text-[#111110] focus:border-[#111110] focus:bg-white"
-            />
-            <div className="mt-1 flex justify-between font-mono text-[10px] text-[#57554F]">
-              <span>{fieldErrors.description || 'Optional notes'}</span>
-              <span>{description.length}/2000</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="task-priority"
-                className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
-              >
-                Priority
-              </label>
-              <select
-                id="task-priority"
-                value={priority}
-                onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                className="mt-2 min-h-[44px] w-full border border-[#111110] bg-[#F8F7F3] px-3 font-mono text-[12px] text-[#111110]"
-              >
-                {PRIORITIES.map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="task-status"
-                className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
-              >
-                Status
-              </label>
-              <select
-                id="task-status"
-                value={status}
-                onChange={(e) => setStatus(e.target.value as TaskStatus)}
-                className="mt-2 min-h-[44px] w-full border border-[#111110] bg-[#F8F7F3] px-3 font-mono text-[12px] text-[#111110]"
-              >
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="task-due"
-              className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
-            >
-              Due Date *
-            </label>
-            <input
-              id="task-due"
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="mt-2 min-h-[46px] w-full border border-[#111110] bg-[#F8F7F3] px-3.5 font-mono text-[13px] text-[#111110]"
-            />
-            {fieldErrors.dueDate && (
-              <p className="mt-1.5 font-mono text-[11px] text-[#9A2818]">{fieldErrors.dueDate}</p>
-            )}
-          </div>
-
-          <div className="mt-auto flex items-center gap-3 border-t border-[#D9D6CE] pt-5">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex-1 border border-[#111110] bg-[#1D2220] px-5 py-3 font-mono text-[12px] uppercase tracking-[0.14em] text-[#FAFAF7] transition-colors hover:bg-[#0B4F3B] disabled:opacity-50"
-            >
-              {submitting ? 'Saving…' : editingTask ? 'Save Changes' : 'Save to Ledger'}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="border border-[#D9D6CE] px-5 py-3 font-mono text-[12px] uppercase tracking-[0.14em] text-[#111110] hover:border-[#111110]"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -9,11 +9,11 @@ Full-stack MERN task manager where users can register, sign in, manage daily tas
 - **Search, filter, and sort**: Server-side search across title and description, filters by status, priority, and overdue state, and sorting by due date, priority rank, created date, or title.
 - **Dashboard stats**: Live MongoDB aggregation (`GET /api/dashboard`) returning total, pending, in-progress, completed, overdue, completion rate, and priority breakdown.
 - **Quote of the Day**: Dashboard fetches a daily quote through `GET /api/quote` (ZenQuotes with DummyJSON fallback), including loading skeleton, error message, and retry/refresh button.
-- **Frontend**: React 19, Vite, TypeScript, Tailwind CSS v4, Axios, Three.js, GSAP ScrollTrigger, and Lenis smooth scrolling on the landing page (disabled under `prefers-reduced-motion`).
+- **Frontend**: React 19, Vite, TypeScript, Tailwind CSS v4, Axios, Framer Motion, and a lazy-loaded React Three Fiber chalkboard scene on login/register (with a static SVG fallback on mobile, reduced motion, or when WebGL is unavailable).
 
 ## Tech Stack
 
-- Frontend: React.js, TypeScript, Vite, Tailwind CSS, Axios, React Router, Three.js, GSAP, Lenis, Motion
+- Frontend: React.js, TypeScript, Vite, Tailwind CSS, Axios, React Router, Framer Motion, React Three Fiber, Three.js
 - Backend: Node.js, Express.js, Mongoose, Zod, JWT, bcryptjs, Helmet, CORS, Express Rate Limit
 - Database: MongoDB (local or Atlas)
 
@@ -22,13 +22,11 @@ Full-stack MERN task manager where users can register, sign in, manage daily tas
 ```text
 Task-Management-System(ChalksNBoard)/
 ├── client/                  # React + Vite frontend
-│   ├── public/assets/       # Pre-rendered WebP fallbacks for 3D models
 │   └── src/
-│       ├── components/      # Layout, hero, 3D worlds, task UI
-│       ├── context/         # AuthContext
+│       ├── components/      # Auth 3D scene, layout, hand-drawn icons, task UI
+│       ├── context/         # AuthContext, TaskModalContext
 │       ├── lib/             # Axios client, types, validation, dates
-│       ├── pages/           # Home, Auth, Dashboard, TaskDetail, NotFound
-│       └── three/           # Shaders, textures, colors, procedural models
+│       └── pages/           # Auth, Dashboard, My Tasks, TaskDetail, NotFound
 ├── server/                  # Express + MongoDB backend
 │   ├── scripts/dev-local.mjs
 │   ├── src/
@@ -112,5 +110,5 @@ See [API_DOCUMENTATION.md](./API_DOCUMENTATION.md) for payloads and error format
 
 ## Credits
 
-- Fonts: `Big Shoulders Display`, `Newsreader`, and `IBM Plex Mono` via `@fontsource` (SIL OFL 1.1).
+- Fonts: `Caveat Brush` and `Atkinson Hyperlegible` via `@fontsource` (SIL OFL 1.1).
 - Daily quotes: [ZenQuotes](https://zenquotes.io/) with [DummyJSON](https://dummyjson.com/) fallback.

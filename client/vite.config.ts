@@ -19,8 +19,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          three: ['three'],
           react: ['react', 'react-dom', 'react-router-dom'],
+          motion: ['framer-motion'],
         },
       },
     },

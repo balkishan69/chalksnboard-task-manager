@@ -1,25 +1,31 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { extractErrorMessage, tasksApi } from '../lib/api';
-import type { Task, TaskInput, TaskStatus } from '../lib/types';
-import { describeDueDistance, formatShortDate, getWorldIdForTask } from '../lib/dates';
-import { WORLD_BY_ID } from '../three/worldConfig';
-import { WorldMastheadCanvas } from '../components/worlds/WorldMasthead';
-import { TaskDrawer } from '../components/tasks/TaskDrawer';
+import type { Task, TaskStatus } from '../lib/types';
+import { describeDueDistance, formatShortDate } from '../lib/dates';
+import { useTaskModal } from '../context/TaskModalContext';
 import { DeleteConfirmModal } from '../components/tasks/DeleteConfirmModal';
+import {
+  AlarmBellIcon,
+  ArrowLeftIcon,
+  ClockIcon,
+  EraserIcon,
+  PencilIcon,
+  PriorityChalkSticks,
+  ThumbtackIcon,
+} from '../components/icons/HandDrawnIcons';
 
 const STATUS_OPTIONS: TaskStatus[] = ['Pending', 'In Progress', 'Completed'];
 
 export function TaskDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { openEdit, revision, bumpRevision, showToast } = useTaskModal();
 
   const [task, setTask] = useState<Task | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -39,7 +45,7 @@ export function TaskDetailPage() {
 
   useEffect(() => {
     loadTask();
-  }, [loadTask]);
+  }, [loadTask, revision]);
 
   const handleStatusChange = async (status: TaskStatus) => {
     if (!task || task.status === status) return;
@@ -48,6 +54,8 @@ export function TaskDetailPage() {
     try {
       const updated = await tasksApi.update(task.id, { status });
       setTask(updated);
+      showToast(`Status updated to ${status}.`);
+      bumpRevision();
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -55,18 +63,14 @@ export function TaskDetailPage() {
     }
   };
 
-  const handleUpdate = async (payload: TaskInput) => {
-    if (!task) return;
-    const updated = await tasksApi.update(task.id, payload);
-    setTask(updated);
-  };
-
   const handleDelete = async () => {
     if (!task) return;
     setDeleting(true);
     try {
       await tasksApi.remove(task.id);
-      navigate('/dashboard', { replace: true });
+      showToast(`Erased "${task.title}".`);
+      bumpRevision();
+      navigate('/tasks', { replace: true });
     } catch (err) {
       setError(extractErrorMessage(err));
       setDeleting(false);
@@ -76,173 +80,139 @@ export function TaskDetailPage() {
 
   if (loading) {
     return (
-      <main id="main-content" className="mx-auto max-w-[1440px] px-6 py-24">
-        <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-[#57554F]">
-          Loading folio…
-        </p>
+      <main id="main-content" className="mx-auto max-w-4xl px-4 py-16">
+        <p className="text-[16px] font-bold text-[#F2F4EF]">Loading note…</p>
       </main>
     );
   }
 
   if (!task) {
     return (
-      <main id="main-content" className="mx-auto max-w-2xl px-6 py-24">
-        <h1 className="font-display text-[54px] font-bold uppercase text-[#111110]">
-          Folio unavailable.
-        </h1>
-        <p className="mt-3 text-[17px] text-[#57554F]">
+      <main id="main-content" className="mx-auto max-w-xl px-4 py-16 text-center">
+        <h1 className="font-heading text-[44px] text-[#F6D35B]">Note not found</h1>
+        <p className="mt-2 text-[16px] text-[#F2F4EF]">
           {error || 'This task does not exist or belongs to another account.'}
         </p>
         <Link
-          to="/dashboard"
-          className="mt-6 inline-flex items-center gap-2 border border-[#111110] px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
+          to="/tasks"
+          className="mt-6 inline-flex items-center gap-2 rounded-md border-2 border-[#1E2A28] bg-[#F6D35B] px-5 py-2.5 text-[15px] font-bold text-[#1E2A28]"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Dashboard
+          <ArrowLeftIcon className="h-4 w-4" />
+          <span>Back to My Tasks</span>
         </Link>
       </main>
     );
   }
 
-  const world = WORLD_BY_ID[getWorldIdForTask(task)];
-
   return (
-    <main id="main-content" className="min-h-screen bg-white">
-      {/* Detail masthead in task's exact matching world ink color */}
-      <section
-        style={{ backgroundColor: world.inkHex, color: world.textHex }}
-        className="relative overflow-hidden transition-colors duration-500"
+    <main id="main-content" className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+      <Link
+        to="/tasks"
+        className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#F6D35B] underline-offset-4 hover:underline"
       >
-        <span
-          aria-hidden="true"
-          className="font-display-tight pointer-events-none absolute right-6 bottom-0 select-none text-[clamp(4.5rem,17vw,14rem)] font-extrabold uppercase opacity-70"
-          style={{ color: world.watermarkHex }}
+        <ArrowLeftIcon className="h-4 w-4" />
+        <span>Back to My Tasks</span>
+      </Link>
+
+      {error && (
+        <div
+          role="alert"
+          className="mt-4 rounded-lg border-2 border-[#F08A8A] bg-[#F08A8A]/15 px-4 py-3 text-[14px] font-bold text-[#F08A8A]"
         >
-          {world.giantWord}
-        </span>
-
-        <div className="relative z-10 mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-8 px-5 py-12 sm:px-10 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <Link
-              to="/dashboard"
-              className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] hover:underline"
-              style={{ color: world.mutedHex }}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Back to Board
-            </Link>
-
-            <p
-              className="mt-5 font-mono text-[11px] uppercase tracking-[0.18em]"
-              style={{ color: world.accentHex }}
-            >
-              {world.index} — {task.status}
-              {task.isOverdue ? ' · Overdue' : ''} · {task.priority} Priority
-            </p>
-            <h1 className="font-display-tight mt-2 text-[clamp(2.8rem,6.5vw,5.4rem)] font-extrabold uppercase">
-              {task.title}
-            </h1>
-          </div>
-
-          <div className="flex justify-start lg:col-span-4 lg:justify-end">
-            <WorldMastheadCanvas worldId={world.id} className="h-52 w-60" />
-          </div>
+          {error}
         </div>
-      </section>
+      )}
 
-      <section className="mx-auto grid max-w-[1440px] grid-cols-1 gap-10 px-5 py-12 sm:px-10 lg:grid-cols-12">
-        <div className="lg:col-span-8">
-          {error && (
-            <div role="alert" className="mb-6 border border-[#9A2818] bg-[#9A2818]/8 px-4 py-3 text-sm text-[#9A2818]">
-              {error}
-            </div>
+      <article className="paper-note relative mt-6 rounded-lg px-6 pt-10 pb-8 sm:px-8">
+        <div className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2">
+          <ThumbtackIcon color={task.isOverdue ? '#F08A8A' : '#F6D35B'} className="h-9 w-9" />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <PriorityChalkSticks priority={task.priority} />
+          {task.isOverdue ? (
+            <span className="inline-flex items-center gap-1 rounded border-2 border-[#1E2A28] bg-[#F08A8A] px-2.5 py-0.5 text-[13px] font-bold text-[#1E2A28]">
+              <AlarmBellIcon className="h-4 w-4" />
+              <span>Overdue</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[#4A5A56]">
+              <ClockIcon className="h-4 w-4" />
+              <span>{describeDueDistance(task.dueDate, task.status)}</span>
+            </span>
           )}
+        </div>
 
-          <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#57554F]">
-            Description &amp; Notes
-          </h2>
-          <p className="mt-4 whitespace-pre-wrap text-[19px] leading-relaxed text-[#111110]">
-            {task.description || 'No description notes recorded for this task.'}
-          </p>
+        <h1 className="font-heading mt-3 break-words text-[clamp(2.4rem,6vw,3.6rem)] leading-tight text-[#1E2A28]">
+          {task.title}
+        </h1>
 
-          {/* Status transitions */}
-          <div className="mt-10 border-t border-[#D9D6CE] pt-8">
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#57554F]">
-              Transition Status
-            </h2>
-            <div className="mt-4 flex flex-wrap gap-3">
-              {STATUS_OPTIONS.map((option) => {
-                const active = task.status === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    disabled={updatingStatus || active}
-                    onClick={() => handleStatusChange(option)}
-                    className={`border px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors ${
-                      active
-                        ? 'border-[#111110] bg-[#111110] text-[#FAFAF7]'
-                        : 'border-[#D9D6CE] text-[#111110] hover:border-[#111110]'
-                    } disabled:cursor-default`}
-                  >
-                    {option}
-                  </button>
-                );
-              })}
-            </div>
+        <p className="mt-4 whitespace-pre-wrap text-[17px] leading-relaxed text-[#1E2A28]">
+          {task.description || 'No notes added for this task.'}
+        </p>
+
+        <dl className="mt-6 grid grid-cols-1 gap-4 border-y-2 border-dashed border-[#1E2A28]/20 py-4 text-[14px] sm:grid-cols-3">
+          <div>
+            <dt className="font-bold text-[#4A5A56]">Due date</dt>
+            <dd className="mt-0.5 font-bold text-[#1E2A28] tabular-nums">
+              {formatShortDate(task.dueDate)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-bold text-[#4A5A56]">Created</dt>
+            <dd className="mt-0.5 font-bold text-[#1E2A28] tabular-nums">
+              {formatShortDate(task.createdAt)}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-bold text-[#4A5A56]">Last updated</dt>
+            <dd className="mt-0.5 font-bold text-[#1E2A28] tabular-nums">
+              {formatShortDate(task.updatedAt)}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <label htmlFor="detail-status" className="text-[14px] font-bold text-[#1E2A28]">
+              Status:
+            </label>
+            <select
+              id="detail-status"
+              disabled={updatingStatus}
+              value={task.status}
+              onChange={(e) => handleStatusChange(e.target.value as TaskStatus)}
+              className="min-h-[40px] rounded-md border-2 border-[#1E2A28] bg-white px-3 text-[14px] font-bold text-[#1E2A28]"
+            >
+              {STATUS_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div className="mt-10 flex flex-wrap gap-3 border-t border-[#D9D6CE] pt-8">
+          <div className="ml-auto flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="inline-flex items-center gap-2 border border-[#111110] bg-[#1D2220] px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#FAFAF7] hover:bg-[#0B4F3B]"
+              onClick={() => openEdit(task)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border-2 border-[#1E2A28] bg-[#F1F2EA] px-4 text-[14px] font-bold text-[#1E2A28] hover:bg-[#8CC7E8]/45"
             >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              Edit Task
+              <PencilIcon className="h-4 w-4" />
+              <span>Edit</span>
             </button>
+
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
-              className="inline-flex items-center gap-2 border border-[#9A2818] px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#9A2818] hover:bg-[#9A2818] hover:text-[#FAFAF7]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border-2 border-[#1E2A28] bg-[#F08A8A]/65 px-4 text-[14px] font-bold text-[#1E2A28] hover:bg-[#F08A8A]"
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              Delete Task
+              <EraserIcon className="h-4 w-4" />
+              <span>Delete</span>
             </button>
           </div>
         </div>
-
-        {/* Right Folio Metadata Ledger */}
-        <aside className="lg:col-span-4">
-          <dl className="divide-y divide-[#D9D6CE] border border-[#111110] bg-[#F8F7F3] px-6 py-2">
-            {[
-              { dt: 'Priority', dd: task.priority },
-              { dt: 'Status', dd: task.status },
-              { dt: 'Due Date', dd: formatShortDate(task.dueDate) },
-              { dt: 'Schedule', dd: describeDueDistance(task.dueDate, task.status) },
-              { dt: 'Created Date', dd: formatShortDate(task.createdAt) },
-              { dt: 'Last Updated', dd: formatShortDate(task.updatedAt) },
-              { dt: 'Mongo ID', dd: task.id },
-            ].map((item) => (
-              <div key={item.dt} className="flex items-baseline justify-between gap-4 py-4">
-                <dt className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#57554F]">
-                  {item.dt}
-                </dt>
-                <dd className="break-all text-right font-mono-tab text-[12px] text-[#111110]">
-                  {item.dd}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </aside>
-      </section>
-
-      <TaskDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        onSubmit={handleUpdate}
-        editingTask={task}
-      />
+      </article>
 
       <DeleteConfirmModal
         taskTitle={deleteOpen ? task.title : null}

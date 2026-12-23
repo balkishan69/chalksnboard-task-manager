@@ -1,190 +1,175 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, X } from 'lucide-react';
-import { BrandMark } from '../ui/BrandMark';
 import { useAuth } from '../../context/AuthContext';
+import { useTaskModal } from '../../context/TaskModalContext';
 import { cn } from '../../lib/cn';
+import {
+  BoardStackIcon,
+  ChalkBoardMark,
+  CloseIcon,
+  LogoutIcon,
+  MenuIcon,
+  PlusIcon,
+  TickIcon,
+} from '../icons/HandDrawnIcons';
 
 export function SiteHeader() {
   const { isAuthenticated, user, logout } = useAuth();
+  const { openCreate } = useTaskModal();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const isLanding = location.pathname === '/';
-
   const handleLogout = async () => {
-    await logout();
     setMobileOpen(false);
-    navigate('/');
+    await logout();
+    navigate('/login');
   };
 
-  const navLinks: Array<{ label: string; href: string } | { label: string; to: string }> = isLanding
-    ? [
-        { label: 'Worlds', href: '#worlds' },
-        { label: 'Turntable', href: '#turntable' },
-        { label: 'Workflow', href: '#workflow' },
-      ]
-    : [
-        { label: 'Showcase', to: '/' },
-        { label: 'Dashboard', to: '/dashboard' },
-      ];
+  const handleAddTask = () => {
+    setMobileOpen(false);
+    openCreate();
+  };
+
+  const navItems = [
+    { label: 'Dashboard', to: '/dashboard', icon: <BoardStackIcon className="h-4 w-4" /> },
+    { label: 'My Tasks', to: '/tasks', icon: <TickIcon className="h-4 w-4" /> },
+  ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#D9D6CE] bg-white">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-8">
+    <header className="sticky top-0 z-40 border-b-4 border-[#5A3D24] bg-[#172F2A] text-[#F2F4EF]">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link
-          to="/"
-          className="flex items-center gap-3 text-[#111110] transition-opacity hover:opacity-80"
+          to={isAuthenticated ? '/dashboard' : '/login'}
           onClick={() => setMobileOpen(false)}
+          className="flex shrink-0 items-center gap-2 text-[#F2F4EF] transition-opacity hover:opacity-90"
         >
-          <BrandMark size={30} discColor="#9A2818" ringColor="#E0B65E" inkColor="#FAFAF7" />
-          <span className="font-display text-[22px] font-bold tracking-[0.04em] uppercase">
-            ChalksNBoard
+          <ChalkBoardMark className="h-7 w-7 sm:h-8 sm:w-8" />
+          <span className="font-heading whitespace-nowrap text-[21px] leading-none text-[#F6D35B] sm:text-[26px]">
+            Chalk &amp; Board
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-8 md:flex">
-          {navLinks.map((item) =>
-            'href' in item ? (
-              <a
-                key={item.label}
-                href={item.href}
-                className="font-mono text-[12px] uppercase tracking-[0.14em] text-[#57554F] transition-colors hover:text-[#111110]"
-              >
-                {item.label}
-              </a>
-            ) : (
-              <Link
-                key={item.label}
-                to={item.to}
-                className={cn(
-                  'font-mono text-[12px] uppercase tracking-[0.14em] transition-colors',
-                  location.pathname === item.to
-                    ? 'text-[#111110] underline underline-offset-8 decoration-[#9A2818]'
-                    : 'text-[#57554F] hover:text-[#111110]'
-                )}
-              >
-                {item.label}
-              </Link>
-            )
-          )}
-        </nav>
+        {isAuthenticated ? (
+          <>
+            <nav aria-label="Main navigation" className="hidden items-center gap-2 md:flex">
+              {navItems.map((item) => {
+                const active =
+                  location.pathname === item.to ||
+                  (item.to === '/tasks' && location.pathname.startsWith('/tasks/'));
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={cn(
+                      'inline-flex items-center gap-2 rounded-md border-2 px-3.5 py-1.5 text-[14px] font-bold transition-colors',
+                      active
+                        ? 'border-[#F6D35B] bg-[#1F3D36] text-[#F6D35B]'
+                        : 'border-transparent text-[#F2F4EF] hover:border-[#F2F4EF]/30 hover:bg-[#1F3D36]'
+                    )}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
 
-        <div className="hidden items-center gap-4 md:flex">
-          {isAuthenticated ? (
-            <>
-              <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#57554F]">
-                {user?.name}
-              </span>
-              {location.pathname !== '/dashboard' && (
-                <Link
-                  to="/dashboard"
-                  className="border border-[#111110] bg-[#1D2220] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#FAFAF7] transition-colors hover:bg-[#0B4F3B]"
-                >
-                  Open Board
-                </Link>
-              )}
+            <div className="hidden items-center gap-2.5 md:flex">
+              <button
+                type="button"
+                onClick={handleAddTask}
+                className="inline-flex items-center gap-1.5 rounded-md border-2 border-[#1E2A28] bg-[#F6D35B] px-4 py-1.5 text-[14px] font-bold text-[#1E2A28] shadow-[0_3px_0_#1E2A28] transition-transform hover:-translate-y-0.5 active:translate-y-0"
+              >
+                <PlusIcon className="h-4 w-4" />
+                <span>Add task</span>
+              </button>
+
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-2 border border-[#D9D6CE] px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#111110] transition-colors hover:border-[#111110]"
+                title={user ? `Sign out (${user.name})` : 'Logout'}
+                className="inline-flex items-center gap-1.5 rounded-md border-2 border-[#F2F4EF]/35 px-3 py-1.5 text-[14px] font-bold text-[#F2F4EF] transition-colors hover:border-[#F08A8A] hover:text-[#F08A8A]"
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                Sign Out
+                <LogoutIcon className="h-4 w-4" />
+                <span>Logout</span>
               </button>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/login"
-                className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110] transition-colors hover:text-[#9A2818]"
-              >
-                Sign In
-              </Link>
-              <Link
-                to="/register"
-                className="border border-[#111110] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110] transition-colors hover:bg-[#111110] hover:text-[#FAFAF7]"
-              >
-                Create Account
-              </Link>
-            </>
-          )}
-        </div>
+            </div>
 
-        <button
-          type="button"
-          className="inline-flex h-10 w-10 items-center justify-center border border-[#D9D6CE] text-[#111110] md:hidden"
-          aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-          onClick={() => setMobileOpen((prev) => !prev)}
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+            <div className="flex shrink-0 items-center gap-2 md:hidden">
+              <button
+                type="button"
+                onClick={handleAddTask}
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border-2 border-[#1E2A28] bg-[#F6D35B] px-2.5 py-1.5 text-[13px] font-bold text-[#1E2A28]"
+              >
+                <PlusIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>Add task</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileOpen((p) => !p)}
+                aria-expanded={mobileOpen}
+                aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border-2 border-[#F2F4EF]/35 text-[#F2F4EF]"
+              >
+                {mobileOpen ? <CloseIcon /> : <MenuIcon />}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <Link
+              to="/login"
+              className={cn(
+                'whitespace-nowrap rounded-md border-2 px-2.5 py-1.5 text-[13px] font-bold transition-colors sm:px-3 sm:text-[14px]',
+                location.pathname === '/login'
+                  ? 'border-[#F6D35B] text-[#F6D35B]'
+                  : 'border-transparent text-[#F2F4EF] hover:border-[#F2F4EF]/30'
+              )}
+            >
+              Log in
+            </Link>
+            <Link
+              to="/register"
+              className="whitespace-nowrap rounded-md border-2 border-[#1E2A28] bg-[#F6D35B] px-3 py-1.5 text-[13px] font-bold text-[#1E2A28] sm:px-3.5 sm:text-[14px]"
+            >
+              Register
+            </Link>
+          </div>
+        )}
       </div>
 
-      {mobileOpen && (
-        <div className="border-t border-[#D9D6CE] bg-white px-4 py-5 md:hidden">
-          <div className="flex flex-col gap-4">
-            {navLinks.map((item) =>
-              'href' in item ? (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="font-mono text-[12px] uppercase tracking-[0.14em] text-[#111110]"
-                >
-                  {item.label}
-                </a>
-              ) : (
+      {isAuthenticated && mobileOpen && (
+        <div className="border-t-2 border-[#F2F4EF]/20 bg-[#172F2A] px-4 py-3 md:hidden">
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-2">
+            {navItems.map((item) => {
+              const active = location.pathname === item.to;
+              return (
                 <Link
-                  key={item.label}
+                  key={item.to}
                   to={item.to}
                   onClick={() => setMobileOpen(false)}
-                  className="font-mono text-[12px] uppercase tracking-[0.14em] text-[#111110]"
+                  className={cn(
+                    'flex items-center gap-2.5 rounded-md border-2 px-3 py-2 text-[15px] font-bold',
+                    active
+                      ? 'border-[#F6D35B] bg-[#1F3D36] text-[#F6D35B]'
+                      : 'border-transparent text-[#F2F4EF]'
+                  )}
                 >
-                  {item.label}
+                  {item.icon}
+                  <span>{item.label}</span>
                 </Link>
-              )
-            )}
-            <div className="mt-2 border-t border-[#D9D6CE] pt-4">
-              {isAuthenticated ? (
-                <div className="flex flex-col gap-3">
-                  <Link
-                    to="/dashboard"
-                    onClick={() => setMobileOpen(false)}
-                    className="block border border-[#111110] bg-[#1D2220] px-4 py-2.5 text-center font-mono text-[11px] uppercase tracking-[0.14em] text-[#FAFAF7]"
-                  >
-                    Open Board
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="border border-[#D9D6CE] px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
-                  >
-                    Sign Out ({user?.name})
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  <Link
-                    to="/login"
-                    onClick={() => setMobileOpen(false)}
-                    className="block border border-[#D9D6CE] px-4 py-2.5 text-center font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    to="/register"
-                    onClick={() => setMobileOpen(false)}
-                    className="block border border-[#111110] bg-[#1D2220] px-4 py-2.5 text-center font-mono text-[11px] uppercase tracking-[0.14em] text-[#FAFAF7]"
-                  >
-                    Create Account
-                  </Link>
-                </div>
-              )}
-            </div>
-          </div>
+              );
+            })}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mt-1 flex items-center gap-2.5 rounded-md border-2 border-[#F2F4EF]/25 px-3 py-2 text-left text-[15px] font-bold text-[#F08A8A]"
+            >
+              <LogoutIcon className="h-4 w-4" />
+              <span>Logout{user ? ` (${user.name})` : ''}</span>
+            </button>
+          </nav>
         </div>
       )}
     </header>

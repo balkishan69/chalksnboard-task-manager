@@ -1,17 +1,37 @@
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../lib/api';
 import { validateLogin, validateRegister, type FieldErrors } from '../lib/validation';
-import { WORLD_BY_ID } from '../three/worldConfig';
-import { WorldMastheadCanvas } from '../components/worlds/WorldMasthead';
+import { AuthBoardIllustration } from '../components/auth/AuthBoardIllustration';
+import { EyeIcon, EyeOffIcon, ThumbtackIcon } from '../components/icons/HandDrawnIcons';
+
+const LazyAuthBoardScene = lazy(() => import('../components/auth/AuthBoardScene'));
+
+function useCanShow3D(): boolean {
+  const [ok, setOk] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const desktopMq = window.matchMedia('(min-width: 768px)');
+    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setOk(desktopMq.matches && !motionMq.matches);
+    update();
+    desktopMq.addEventListener('change', update);
+    motionMq.addEventListener('change', update);
+    return () => {
+      desktopMq.removeEventListener('change', update);
+      motionMq.removeEventListener('change', update);
+    };
+  }, []);
+
+  return ok;
+}
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { login, register } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const draftParam = params.get('draft') || '';
   const nextParam = params.get('next') || '';
 
   const [name, setName] = useState('');
@@ -22,10 +42,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const world = mode === 'login' ? WORLD_BY_ID.all : WORLD_BY_ID.completed;
+  const canShow3D = useCanShow3D();
 
   const destinationAfterAuth = () => {
-    if (draftParam) return `/dashboard?draft=${encodeURIComponent(draftParam)}`;
     if (nextParam.startsWith('/')) return nextParam;
     return '/dashboard';
   };
@@ -55,86 +74,70 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     }
   };
 
-  const switchQuery = draftParam ? `?draft=${encodeURIComponent(draftParam)}` : '';
-
   return (
-    <main id="main-content" className="min-h-[calc(100vh-4rem)] bg-white">
-      <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-[1440px] grid-cols-1 lg:grid-cols-12">
-        {/* Left: World ink editorial masthead */}
-        <div
-          style={{ backgroundColor: world.inkHex, color: world.textHex }}
-          className="relative flex flex-col justify-between overflow-hidden px-6 py-12 sm:px-10 lg:col-span-5"
-        >
-          <div>
-            <p
-              className="font-mono text-[11px] uppercase tracking-[0.18em]"
-              style={{ color: world.accentHex }}
-            >
-              {mode === 'login' ? 'Member Access' : 'New Ledger'}
-            </p>
-            <h1 className="font-display-tight mt-3 text-[clamp(3rem,6vw,4.8rem)] font-extrabold uppercase">
-              {mode === 'login' ? 'Return to the slate.' : 'Open your ledger.'}
-            </h1>
-            <p
-              className="mt-4 max-w-md text-[17px] leading-relaxed"
-              style={{ color: world.mutedHex }}
-            >
-              {mode === 'login'
-                ? 'Sign in with your email and password to access your private MongoDB task board and live dashboard counts.'
-                : 'Create a free account protected with bcrypt password hashing and signed JWT sessions. Users see only their own tasks.'}
-            </p>
-            {draftParam && (
-              <div
-                className="mt-6 border px-4 py-3 font-mono text-[11px]"
-                style={{ borderColor: world.accentHex, color: world.textHex }}
-              >
-                READY TO SAVE: &ldquo;{draftParam}&rdquo;
-              </div>
-            )}
-          </div>
+    <main id="main-content" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12 md:gap-10">
+        {/* Left: Classroom chalkboard 3D scene (desktop) or static SVG illustration (mobile/reduced motion) */}
+        <div className="flex flex-col items-center text-center md:col-span-6">
+          <h1 className="font-heading text-[clamp(2.8rem,6vw,4.2rem)] leading-tight text-[#F6D35B]">
+            {mode === 'login' ? 'Welcome back!' : 'Join the planning board'}
+          </h1>
+          <p className="mt-2 max-w-md text-[16px] leading-relaxed text-[#F2F4EF]">
+            {mode === 'login'
+              ? 'Sign in to check your pinned tasks, progress line, and daily quote.'
+              : 'Create your free account to organize daily tasks on your own private board.'}
+          </p>
 
-          <div className="mt-10 h-60 w-full sm:h-72">
-            <WorldMastheadCanvas worldId={world.id} className="h-full w-full" />
+          <div className="mt-5 flex w-full items-center justify-center">
+            {canShow3D ? (
+              <Suspense fallback={<AuthBoardIllustration />}>
+                <LazyAuthBoardScene />
+              </Suspense>
+            ) : (
+              <AuthBoardIllustration />
+            )}
           </div>
         </div>
 
-        {/* Right: Paper form */}
-        <div className="flex items-center justify-center px-6 py-14 sm:px-10 lg:col-span-7">
-          <div className="w-full max-w-md">
-            <h2 className="font-display text-[36px] font-bold uppercase text-[#111110]">
-              {mode === 'login' ? 'Sign In' : 'Create Account'}
+        {/* Right: Pinned paper login/register form */}
+        <div className="md:col-span-6">
+          <div className="paper-note relative mx-auto max-w-md rounded-lg px-6 pt-9 pb-7 sm:px-8">
+            <div className="pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2">
+              <ThumbtackIcon color={mode === 'login' ? '#F6D35B' : '#8CC7E8'} className="h-8 w-8" />
+            </div>
+
+            <h2 className="font-heading text-[34px] leading-none text-[#1E2A28]">
+              {mode === 'login' ? 'Log in' : 'Create account'}
             </h2>
-            <p className="mt-1 text-[15px] text-[#57554F]">
+            <p className="mt-1.5 text-[14px] text-[#4A5A56]">
               {mode === 'login' ? (
                 <>
-                  Need an account?{' '}
+                  New here?{' '}
                   <Link
-                    to={`/register${switchQuery}`}
-                    className="text-[#9A2818] underline underline-offset-4"
+                    to="/register"
+                    className="font-bold text-[#1F3D36] underline underline-offset-4"
                   >
-                    Register here
+                    Create an account
                   </Link>
-                  .
                 </>
               ) : (
                 <>
-                  Already registered?{' '}
+                  Already have an account?{' '}
                   <Link
-                    to={`/login${switchQuery}`}
-                    className="text-[#0B4F3B] underline underline-offset-4"
+                    to="/login"
+                    className="font-bold text-[#1F3D36] underline underline-offset-4"
                   >
-                    Sign in instead
+                    Log in
                   </Link>
-                  .
                 </>
               )}
             </p>
 
-            <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+            <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
               {serverError && (
                 <div
                   role="alert"
-                  className="border border-[#9A2818] bg-[#9A2818]/8 px-4 py-3 text-sm text-[#9A2818]"
+                  className="rounded-md border-2 border-[#1E2A28] bg-[#F08A8A]/45 px-3.5 py-2.5 text-[14px] font-bold text-[#1E2A28]"
                 >
                   {serverError}
                 </div>
@@ -142,11 +145,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
               {mode === 'register' && (
                 <div>
-                  <label
-                    htmlFor="auth-name"
-                    className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
-                  >
-                    Full Name
+                  <label htmlFor="auth-name" className="block text-[14px] font-bold text-[#1E2A28]">
+                    Your name
                   </label>
                   <input
                     id="auth-name"
@@ -155,10 +155,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g., Asha Verma"
-                    className="mt-2 min-h-[48px] w-full border border-[#111110] bg-[#F8F7F3] px-3.5 text-[16px] text-[#111110] focus:bg-white"
+                    className="mt-1.5 min-h-[44px] w-full rounded-md border-2 border-[#1E2A28] bg-white px-3 text-[15px] text-[#1E2A28]"
                   />
                   {fieldErrors.name && (
-                    <p className="mt-1.5 font-mono text-[11px] text-[#9A2818]">
+                    <p role="alert" className="mt-1 text-[13px] font-bold text-[#8B2626]">
                       {fieldErrors.name}
                     </p>
                   )}
@@ -166,11 +166,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               )}
 
               <div>
-                <label
-                  htmlFor="auth-email"
-                  className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
-                >
-                  Email Address
+                <label htmlFor="auth-email" className="block text-[14px] font-bold text-[#1E2A28]">
+                  Email
                 </label>
                 <input
                   id="auth-email"
@@ -179,10 +176,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="mt-2 min-h-[48px] w-full border border-[#111110] bg-[#F8F7F3] px-3.5 text-[16px] text-[#111110] focus:bg-white"
+                  className="mt-1.5 min-h-[44px] w-full rounded-md border-2 border-[#1E2A28] bg-white px-3 text-[15px] text-[#1E2A28]"
                 />
                 {fieldErrors.email && (
-                  <p className="mt-1.5 font-mono text-[11px] text-[#9A2818]">
+                  <p role="alert" className="mt-1 text-[13px] font-bold text-[#8B2626]">
                     {fieldErrors.email}
                   </p>
                 )}
@@ -191,11 +188,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               <div>
                 <label
                   htmlFor="auth-password"
-                  className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#111110]"
+                  className="block text-[14px] font-bold text-[#1E2A28]"
                 >
                   Password
                 </label>
-                <div className="relative mt-2">
+                <div className="relative mt-1.5">
                   <input
                     id="auth-password"
                     type={showPassword ? 'text' : 'password'}
@@ -205,21 +202,21 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                     placeholder={
                       mode === 'login'
                         ? 'Enter your password'
-                        : 'Min 8 characters with letters & numbers'
+                        : 'At least 8 characters with letters & numbers'
                     }
-                    className="min-h-[48px] w-full border border-[#111110] bg-[#F8F7F3] px-3.5 pr-12 text-[16px] text-[#111110] focus:bg-white"
+                    className="min-h-[44px] w-full rounded-md border-2 border-[#1E2A28] bg-white px-3 pr-11 text-[15px] text-[#1E2A28]"
                   />
                   <button
                     type="button"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute top-1/2 right-3 -translate-y-1/2 text-[#57554F] hover:text-[#111110]"
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 p-1 text-[#4A5A56] hover:text-[#1E2A28]"
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPassword ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
                   </button>
                 </div>
                 {fieldErrors.password && (
-                  <p className="mt-1.5 font-mono text-[11px] text-[#9A2818]">
+                  <p role="alert" className="mt-1 text-[13px] font-bold text-[#8B2626]">
                     {fieldErrors.password}
                   </p>
                 )}
@@ -228,13 +225,13 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[50px] w-full border border-[#111110] bg-[#1D2220] px-6 font-mono text-[12px] uppercase tracking-[0.16em] text-[#FAFAF7] transition-colors hover:bg-[#0B4F3B] disabled:opacity-50"
+                className="min-h-[46px] w-full rounded-md border-2 border-[#1E2A28] bg-[#1F3D36] px-5 text-[15px] font-bold text-[#F2F4EF] shadow-[0_3px_0_#1E2A28] transition-colors hover:bg-[#172F2A] disabled:opacity-50"
               >
                 {submitting
-                  ? 'Processing…'
+                  ? 'Please wait…'
                   : mode === 'login'
-                    ? 'Sign In to Board'
-                    : 'Create Account'}
+                    ? 'Log in to my board'
+                    : 'Create my account'}
               </button>
             </form>
           </div>

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
 import { extractErrorMessage, quoteApi } from '../../lib/api';
 import type { QuoteData } from '../../lib/types';
+import { RefreshIcon } from '../icons/HandDrawnIcons';
 
-/** Displays the daily quote loaded via GET /api/quote. */
+/** Quote of the Day written in chalk directly on the board. */
 export function QuoteBand() {
   const [quote, setQuote] = useState<QuoteData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -17,7 +17,7 @@ export function QuoteBand() {
       setQuote(data);
     } catch (err) {
       setQuote(null);
-      setError(extractErrorMessage(err, 'Unable to load Quote of the Day right now.'));
+      setError(extractErrorMessage(err, 'Could not load Quote of the Day.'));
     } finally {
       setLoading(false);
     }
@@ -28,31 +28,31 @@ export function QuoteBand() {
   }, [loadQuote]);
 
   return (
-    <aside
+    <section
       aria-label="Quote of the day"
-      className="border-b border-[#D9D6CE] bg-[#F8F7F3] px-5 py-6 sm:px-8"
+      className="chalk-surface rounded-xl px-5 py-5 sm:px-7 sm:py-6"
     >
-      <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-4 md:flex-row md:items-center">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#57554F]">
-            Quote of the Day {quote?.source ? `· via ${quote.source}` : '· Public REST API'}
+          <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-[#8CC7E8]">
+            Quote of the Day {quote?.source ? `· ${quote.source}` : ''}
           </p>
 
           {loading ? (
-            <div className="mt-2.5 space-y-2" aria-busy="true" aria-live="polite">
-              <div className="h-5 w-full max-w-xl animate-pulse bg-[#D9D6CE]" />
-              <div className="h-3.5 w-36 animate-pulse bg-[#D9D6CE]" />
+            <div className="mt-3 space-y-2" aria-busy="true" aria-live="polite">
+              <div className="h-5 w-full max-w-lg rounded bg-[#F2F4EF]/20" />
+              <div className="h-4 w-36 rounded bg-[#F2F4EF]/15" />
             </div>
           ) : error ? (
             <div role="alert" className="mt-2">
-              <p className="text-[15px] text-[#9A2818]">{error}</p>
+              <p className="text-[15px] font-bold text-[#F08A8A]">{error}</p>
             </div>
           ) : quote ? (
             <blockquote className="mt-2">
-              <p className="font-serif text-[20px] italic leading-snug text-[#111110]">
+              <p className="text-[19px] leading-snug text-[#F2F4EF]">
                 &ldquo;{quote.text}&rdquo;
               </p>
-              <footer className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#57554F]">
+              <footer className="mt-1.5 text-[14px] text-[#F6D35B]">
                 — {quote.author}
               </footer>
             </blockquote>
@@ -63,12 +63,12 @@ export function QuoteBand() {
           type="button"
           onClick={() => loadQuote(true)}
           disabled={loading}
-          className="inline-flex shrink-0 items-center gap-2 border border-[#111110] bg-white px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#111110] transition-colors hover:bg-[#111110] hover:text-[#FAFAF7] disabled:opacity-45"
+          className="inline-flex shrink-0 items-center gap-2 rounded-md border-2 border-[#F2F4EF]/50 bg-[#1F3D36] px-4 py-2 text-[14px] font-bold text-[#F2F4EF] transition-colors hover:border-[#F6D35B] hover:text-[#F6D35B] disabled:opacity-50"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          {error ? 'Retry' : 'Refresh'}
+          <RefreshIcon className="h-4 w-4" />
+          <span>{error ? 'Try again' : 'New quote'}</span>
         </button>
       </div>
-    </aside>
+    </section>
   );
 }
