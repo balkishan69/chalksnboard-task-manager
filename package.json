@@ -2,6 +2,7 @@
   "name": "chalksnboard-task-management-system",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "ChalksNBoard MERN Task Management System",
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix client install",
@@ -11,6 +12,19 @@
     "build": "npm --prefix client run build",
     "test:server": "npm --prefix server test",
     "start": "npm --prefix server start"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.13.6",
+    "morgan": "^1.10.0",
+    "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=18.0.0"
